@@ -1,3 +1,5 @@
+use sha1_checked::Digest;
+use sha1_checked::Sha1;
 use std::fs;
 use std::io::Write;
 use std::net;
@@ -7,22 +9,27 @@ pub struct Client {
     pub listener: net::TcpStream,
     data_name: Option<String>,
     data: Option<Vec<u8>>,
+    sha1: [u8; 20],
 }
-/// new takes the target IP and path to the file to be sended. It reads the file as `Vec<u8>` in the data field.
-/// It als creates a new connectio to the target and failed to create a Instance if the connection failed.
+/// new takes the target IP and path to the file to be sent. It reads the file as `Vec<u8>` into the data field.
+/// It also creates a new connection to the target and fails to create an instance if the connection fails.
 impl Client {
     pub fn new(ip: String, file: &str) -> Result<Client, Box<dyn std::error::Error>> {
+        let raw_file = fs::read(file)?;
+        let sha: [u8; 20] = Sha1::digest(&raw_file).into();
         Ok(Client {
             listener: net::TcpStream::connect(format!("{ip}:9080"))?,
-            data: Some(fs::read(file)?),
+            data: Some(raw_file),
             data_name: Some(file.to_string()),
+            sha1: sha,
         })
     }
 
-    /// send try to send the `data` field to the target, returning an Result wiht empty Ok or the Error.
+    /// send tries to send the `data` field to the target, returning a Result with an empty Ok or an Error.
     pub fn send(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let name = self.data_name.clone().unwrap();
         let name_size = u32::try_from(name.len())?;
+        self.listener.write_all(&self.sha1)?;
         self.listener.write_all(&name_size.to_be_bytes())?;
         self.listener
             .write_all(self.data_name.clone().unwrap().as_bytes())?;

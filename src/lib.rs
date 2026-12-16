@@ -9,7 +9,7 @@
 //!
 //! |Mode |Usage |
 //! |- |- |
-//! |Sender | Give as Argument the target IP and the lokal File to send it to the target |
+//! |Sender | Give as Argument the target IP and the local File to send it to the target |
 //! |Listener | Wait for a Sender to Connect to and Save the file in the current Directory |
 //!
 //!
