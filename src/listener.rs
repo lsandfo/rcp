@@ -73,7 +73,7 @@ mod testing {
         assert_eq!("testfile.txt", test_server.data_name.clone().unwrap());
         test_server.save().unwrap();
         assert_eq!("Hello World", read_to_string("testfile.txt").unwrap());
-        assert_eq!(true, test_server.check_sha());
+        assert!(test_server.check_sha());
         remove_file("testfile.txt").unwrap();
     }
 }
