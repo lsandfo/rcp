@@ -42,8 +42,8 @@ fn main() {
         let data_file: String = args[2].clone();
         if fs::exists(&data_file).unwrap() {
             println!("Connect to Listener...");
-            let mut sender = sender::Client::new(target_ip, data_file.as_str())
-                .expect("Target System not reachable!");
+            let mut sender =
+                sender::Client::new(&target_ip, &data_file).expect("Target System not reachable!");
             println!("Send Data...");
             sender.send().unwrap();
             println!("Data sent successfully!");

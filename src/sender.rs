@@ -14,7 +14,7 @@ pub struct Client {
 /// new takes the target IP and path to the file to be sent. It reads the file as `Vec<u8>` into the data field.
 /// It also creates a new connection to the target and fails to create an instance if the connection fails.
 impl Client {
-    pub fn new(ip: String, file: &str) -> Result<Client, Box<dyn std::error::Error>> {
+    pub fn new(ip: &str, file: &str) -> Result<Client, Box<dyn std::error::Error>> {
         let raw_file = fs::read(file)?;
         let sha: [u8; 20] = Sha1::digest(&raw_file).into();
         Ok(Client {
@@ -27,8 +27,12 @@ impl Client {
 
     /// send tries to send the `data` field to the target, returning a Result with an empty Ok or an Error.
     pub fn send(&mut self) -> Result<(), Box<dyn std::error::Error>> {
-        let name = self.data_name.clone().unwrap();
-        let name_size = u32::try_from(name.len())?;
+        let name_size = u32::try_from(
+            self.data_name
+                .as_deref()
+                .ok_or("data_name not set or missing!")?
+                .len(),
+        )?;
         self.listener.write_all(&self.sha1)?;
         self.listener.write_all(&name_size.to_be_bytes())?;
         self.listener
@@ -48,7 +52,7 @@ mod testing {
     #[test]
     fn test_send() {
         fs::write("testfile.txt", "Hello World".as_bytes()).unwrap();
-        let mut client = Client::new("localhost".to_string(), "testfile.txt").unwrap();
+        let mut client = Client::new("localhost", "testfile.txt").unwrap();
         assert_eq!("testfile.txt", client.data_name.clone().unwrap());
         assert_eq!(
             "Hello World",
