@@ -51,7 +51,10 @@ impl Server {
 
     /// save will save the content of the `data` field in a file named by the `data_name` field.
     pub fn save(&mut self) -> Result<(), std::io::Error> {
-        write(self.data_name.as_deref().unwrap(), self.data.as_deref().unwrap())?;
+        write(
+            self.data_name.as_deref().unwrap(),
+            self.data.as_deref().unwrap(),
+        )?;
         Ok(())
     }
 }
