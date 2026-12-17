@@ -45,13 +45,13 @@ impl Server {
     /// check_sha compares the received sha1 value with a newly generated one from the received file.
     pub fn check_sha(&self) -> bool {
         let data_sha: [u8; 20] =
-            sha1_checked::Sha1::digest(self.data.clone().unwrap_or([0u8; 20].into())).into();
+            sha1_checked::Sha1::digest(self.data.as_deref().unwrap_or(&[0u8; 20])).into();
         data_sha == self.sha1.unwrap_or([0u8; 20])
     }
 
     /// save will save the content of the `data` field in a file named by the `data_name` field.
     pub fn save(&mut self) -> Result<(), std::io::Error> {
-        write(self.data_name.clone().unwrap(), self.data.clone().unwrap())?;
+        write(self.data_name.as_deref().unwrap(), self.data.as_deref().unwrap())?;
         Ok(())
     }
 }
