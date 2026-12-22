@@ -6,6 +6,5 @@ edition = "2024"
 [dependencies]
 chacha20poly1305 = "0.11.0"
 clap = { version = "4.6.10", features = ["derive"] }
-sha1-checked = "0.10.0"
 sha2 = "0.11.3"
 
