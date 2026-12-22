@@ -1,5 +1,3 @@
-use sha1_checked::Digest;
-use sha1_checked::Sha1;
 use std::fs;
 use std::io::Write;
 use std::net;
@@ -9,19 +7,19 @@ pub struct Client {
     pub listener: net::TcpStream,
     data_name: Option<String>,
     data: Option<Vec<u8>>,
-    sha1: [u8; 20],
+    sha: [u8; 32],
 }
 /// new takes the target IP and path to the file to be sent. It reads the file as `Vec<u8>` into the data field.
 /// It also creates a new connection to the target and fails to create an instance if the connection fails.
 impl Client {
     pub fn new(ip: &str, file: &str) -> Result<Client, Box<dyn std::error::Error>> {
         let raw_file = fs::read(file)?;
-        let sha: [u8; 20] = Sha1::digest(&raw_file).into();
+        let sha: [u8; 32] = super::crypt::get_hash(&String::from_utf8_lossy(&raw_file));
         Ok(Client {
             listener: net::TcpStream::connect(format!("{ip}:9080"))?,
             data: Some(raw_file),
             data_name: Some(file.to_string()),
-            sha1: sha,
+            sha,
         })
     }
 
@@ -33,7 +31,7 @@ impl Client {
                 .ok_or("data_name not set or missing!")?
                 .len(),
         )?;
-        self.listener.write_all(&self.sha1)?;
+        self.listener.write_all(&self.sha)?;
         self.listener.write_all(&name_size.to_be_bytes())?;
         self.listener
             .write_all(self.data_name.clone().unwrap().as_bytes())?;

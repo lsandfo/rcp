@@ -1,9 +1,8 @@
 use sha2::{Digest, Sha256};
 
 // get_hash takes a password / pin as &str and return it as u8 array, with a length of 32 bytes
-#[allow(dead_code)]
-fn get_hash(passwd: &str) -> [u8; 32] {
-    Sha256::digest(passwd).into()
+pub fn get_hash(data: &str) -> [u8; 32] {
+    Sha256::digest(data).into()
 }
 
 #[cfg(test)]

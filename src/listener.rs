@@ -1,13 +1,11 @@
 use std::fs::write;
 use std::{io::Read, net};
 
-use sha1_checked::Digest;
-
 pub struct Server {
     listener: net::TcpListener,
     data_name: Option<String>,
     data: Option<Vec<u8>>,
-    sha1: Option<[u8; 20]>,
+    sha: Option<[u8; 32]>,
 }
 
 impl Server {
@@ -18,7 +16,7 @@ impl Server {
             listener: net::TcpListener::bind("0.0.0.0:9080")?,
             data_name: None,
             data: None,
-            sha1: None,
+            sha: None,
         })
     }
 
@@ -28,7 +26,7 @@ impl Server {
     pub fn listen(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let mut buf_data: Vec<u8> = Vec::new();
         let mut client = self.listener.incoming().next().unwrap()?;
-        let mut sha1_buf: [u8; 20] = [0u8; 20];
+        let mut sha1_buf: [u8; 32] = [0u8; 32];
         let mut size_buf: [u8; 4] = [0u8; 4];
         client.read_exact(&mut sha1_buf)?;
         client.read_exact(&mut size_buf)?;
@@ -38,15 +36,16 @@ impl Server {
         client.read_to_end(&mut buf_data)?;
         self.data = Some(buf_data);
         self.data_name = Some(String::from_utf8(name_buf)?);
-        self.sha1 = Some(sha1_buf);
+        self.sha = Some(sha1_buf);
         Ok(())
     }
 
-    /// check_sha compares the received sha1 value with a newly generated one from the received file.
+    /// check_sha compares the received sha value with a newly generated one from the received file.
     pub fn check_sha(&self) -> bool {
-        let data_sha: [u8; 20] =
-            sha1_checked::Sha1::digest(self.data.as_deref().unwrap_or(&[0u8; 20])).into();
-        data_sha == self.sha1.unwrap_or([0u8; 20])
+        let data_sha: [u8; 32] = super::crypt::get_hash(&String::from_utf8_lossy(
+            self.data.as_deref().unwrap_or(&[0u8; 32]),
+        ));
+        data_sha == self.sha.unwrap_or([0u8; 32])
     }
 
     /// save will save the content of the `data` field in a file named by the `data_name` field.
