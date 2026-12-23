@@ -20,11 +20,16 @@ pub fn encrypt(data: &[u8], key: &[u8; 32]) -> Result<Vec<u8>, Box<dyn std::erro
     Ok([nonce.as_slice(), enc_data.as_slice()].concat())
 }
 
-/*
-pub fn decrypt(data: Vec<u8>, key: &[u8; 32]) -> Vec<u8>{
-
+/// decrypt takes the data to decrypt and the needed key.
+/// the data musst follow the rules from `encrypt` and contain the `nonce` as it's
+/// first 12 byte, the rest of`data` contains the data that will encrypted ent return as Vec<u8>.
+pub fn decrypt(data: Vec<u8>, key: &[u8; 32]) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let cipher = ChaCha20Poly1305::new(key.into());
+    let nonce_raw = &data[0..12];
+    let nonce: Nonce = nonce_raw.try_into()?;
+    let data_dec = cipher.decrypt(&nonce, &data[12..])?;
+    Ok(data_dec)
 }
-*/
 
 #[cfg(test)]
 mod testing {
@@ -48,7 +53,9 @@ mod testing {
         let msg = "Hallo Welt";
         let key = get_hash("Test");
         let msg_enc = encrypt(msg.as_bytes(), &key).unwrap();
-        assert!(msg_enc != msg.as_bytes());
-        assert!(&msg_enc[12..] != msg.as_bytes());
+        let msg_dec = decrypt(msg_enc.clone(), &key).unwrap();
+        assert_ne!(msg_enc, msg.as_bytes());
+        assert_ne!(&msg_enc[12..], msg.as_bytes());
+        assert_eq!(msg.as_ref(), msg_dec);
     }
 }
