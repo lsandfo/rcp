@@ -15,6 +15,7 @@ impl Client {
     pub fn new(ip: &str, file: &str) -> Result<Client, Box<dyn std::error::Error>> {
         let raw_file = fs::read(file)?;
         let sha: [u8; 32] = super::crypt::get_hash(&String::from_utf8_lossy(&raw_file));
+
         Ok(Client {
             listener: net::TcpStream::connect(format!("{ip}:9080"))?,
             data: Some(raw_file),
@@ -24,7 +25,10 @@ impl Client {
     }
 
     /// send tries to send the `data` field to the target, returning a Result with an empty Ok or an Error.
+    /// After reading the file and create a checksum, it will look for the `RCP_KEY` env var as encryption password.
+    /// If not set, it will use "R3m0teCop5" as fallback password.
     pub fn send(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        let key: String = std::env::var("RCP_KEY").unwrap_or("R3m0teCop5".to_string());
         let name_size = u32::try_from(
             self.data_name
                 .as_deref()
@@ -36,8 +40,13 @@ impl Client {
         self.listener
             .write_all(self.data_name.clone().unwrap().as_bytes())?;
 
-        self.listener
-            .write_all(self.data.clone().unwrap().as_ref())?;
+        self.listener.write_all(
+            super::crypt::encrypt(
+                self.data.clone().unwrap().as_ref(),
+                &super::crypt::get_hash(&key),
+            )?
+            .as_ref(),
+        )?;
         self.listener.flush().expect("Can't send all data.");
         Ok(())
     }

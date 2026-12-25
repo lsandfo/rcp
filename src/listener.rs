@@ -22,8 +22,9 @@ impl Server {
 
     /// listen starts the TCP listener and waits for a new connection.
     /// It will read the first 8 bytes to get the length of the file name, read the found bytes into the `data_name` field
-    /// and then read the rest of the stream, as file, in the `data` field.
+    /// and then read the rest of the stream, try to get the `RCP_KEY` env for decryption or use the fallback for that, and save it in the `data` field.
     pub fn listen(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        let key: String = std::env::var("RCP_KEY").unwrap_or("R3m0teCop5".to_string());
         let mut buf_data: Vec<u8> = Vec::new();
         let mut client = self.listener.incoming().next().unwrap()?;
         let mut sha1_buf: [u8; 32] = [0u8; 32];
@@ -34,7 +35,10 @@ impl Server {
         let mut name_buf = vec![0u8; name_len];
         client.read_exact(&mut name_buf)?;
         client.read_to_end(&mut buf_data)?;
-        self.data = Some(buf_data);
+        self.data = Some(super::crypt::decrypt(
+            buf_data,
+            &super::crypt::get_hash(&key),
+        )?);
         self.data_name = Some(String::from_utf8(name_buf)?);
         self.sha = Some(sha1_buf);
         Ok(())
